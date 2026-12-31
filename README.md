@@ -82,6 +82,7 @@ The key that encrypts the cookies is generated on first use and kept in a privat
 | `public/logica.js` | All the calculations, no interface |
 | `public/temas.js` | The eight themes, drawn as SVG |
 | `public/app.js` | The screens |
+| `public/.well-known/` | Lets the optional Android app open this site full screen |
 | `test/` | Tests for the calculations, and for the server against a strict fake Hevy |
 
 Code comments are in Spanish. Fonts are served from the app itself, under the SIL Open Font License.
