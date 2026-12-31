@@ -1,6 +1,6 @@
 Fonts in this folder, used under the SIL Open Font License 1.1:
 
-Barlow Condensed. Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
+Figtree. Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)
 Abril Fatface. Copyright (c) 2011, TypeTogether (www.type-together.com)
 Source Serif 4. Copyright 2014 The Source Serif 4 Project Authors (https://github.com/adobe-fonts/source-serif)
 

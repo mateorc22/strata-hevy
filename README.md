@@ -2,18 +2,18 @@
 
 **Raise your muscles above the surface.** Strata reads your Hevy history, shows how many weekly sets each muscle really gets, and turns the gap into a routine that is ready to train in Hevy.
 
-| Shape | Routine | Progress | Week |
+| Shape | Plan | Body | Week |
 | --- | --- | --- | --- |
-| ![Shape](docs/shape.png) | ![Routine](docs/routine.png) | ![Progress](docs/progress.png) | ![Week](docs/week.png) |
+| ![Shape](docs/shape.png) | ![Plan](docs/plan.png) | ![Body](docs/body.png) | ![Week](docs/week.png) |
 
 Built for [Hevy Labs](https://www.hevyapp.com/labs). An independent project, not made or endorsed by Hevy. In English and Spanish, kilos and pounds, light and dark.
 
 ## What it does
 
-- **Shape.** Every muscle has a surface level: the weekly sets you want for it. Below it, the muscle is under water. Drag it up and Strata works out how to get it there. *Where your sets come from* shows which exercises feed each muscle, and how much of it is only indirect work.
-- **Routine.** Say how long you have and with what kit. You get exercises from the Hevy catalogue with sets, reps, weight and minutes, and the reason for each one. *Add to my week* builds an extra on top of your usual training. *Finish this week* counts what you have already done since Monday.
-- **One routine in Hevy.** Strata creates a routine called "Strata" once and then keeps updating it, so it takes a single slot on the free plan. You see exactly what will change before you save.
-- **Body.** Mark where something bothers you, from 0 to 10, and the routine works around it. This never leaves your browser.
+- **Shape.** Every muscle has a surface level: the weekly sets you want for it. Below it, the muscle is under water. Drag it up, or send them all to the surface at once. *Where your sets come from* shows which exercises feed each muscle, and how much of it is only indirect work.
+- **Plan.** First, everything that is missing to reach your targets: sets, reps and minutes, whatever time you have. It only depends on your kit and on the exercises you accept: your usual ones, new ones that suit your habits, or the fastest route. Then, a roadmap: say how many sessions a week and how long, and the same work is split into sessions and weeks.
+- **One routine in Hevy.** *Start now* puts session 1 into a routine called "Strata". When you finish it in Hevy, the next session goes into the same routine, so it takes a single slot on the free plan. You can see what will change before each update.
+- **Body.** Which muscles are ready to train today, how much each one works against its level, and how your training is balanced. Mark where something bothers you, from 0 to 10, and the plan works around it. Those marks never leave your browser.
 - **Progress.** Your last 12 weeks at a glance, muscle by muscle, plus the routines and exercises you started and dropped, and entries that look like typos.
 - **Week.** A newspaper front page about your training week, kind or cruel, to share as an image.
 
@@ -21,7 +21,7 @@ The picture comes in eight themes (terrain, city, forest, ice cream, cake, castl
 
 ## Try it
 
-Open [strata-hevy.mateorc22.workers.dev](https://strata-hevy.mateorc22.workers.dev): it starts with an invented athlete, so everything works without an account. Press **Connect** to use your own Hevy data. Nothing is written to Hevy until you press **Create Strata in my Hevy**.
+Open [strata-hevy.mateorc22.workers.dev](https://strata-hevy.mateorc22.workers.dev): it starts with an invented athlete, so everything works without an account. Press **Connect** to use your own Hevy data. Nothing is written to Hevy until you press **Start now**.
 
 ## How it decides
 
@@ -30,14 +30,17 @@ There is no AI. The same data always gives the same routine.
 - A set counts 1 for the primary muscle and 0.5 for secondary ones, using the muscle groups in Hevy's catalogue. Warm-up sets do not count.
 - The baseline is your average over the last four full weeks.
 - How close you train to failure is estimated from your best marks and from how much your reps drop between sets. With a single session Strata says it does not know. You can correct the estimate on any exercise.
-- Minutes come from your real pace: workout length divided by sets.
-- A session adds 8 sets per muscle at most, and 2 to 4 per exercise.
+- Minutes come from your real pace (workout length divided by sets), adjusted by type: barbell work counts 25% longer, core 25% shorter.
+- The roadmap never changes the total. A session holds 8 sets per muscle and 4 per exercise at most.
+- Recovery is estimated from sets and hours: 18 to 72 hours, longer the more sets a muscle got.
 - Discomfort: 1 to 2 keeps the exercises but adds no reps, 3 to 5 removes what loads the area most, 6 or more removes everything that touches it.
 
 ### What it cannot know
 
 - How hard a set felt, unless your history shows it.
 - Joint load per exercise is a hand-made table of 63 exercises (`public/datos.js`), not a measurement.
+- Your real fatigue. Recovery is a rule of thumb, and how you feel comes first.
+- Targets are weekly. If the roadmap takes several weeks, the app says how many sessions a week it would take to stay there.
 - Ten sets a week is a starting point, not a prescription. The level is yours to move.
 - It adjusts a workout. It is not medical advice.
 

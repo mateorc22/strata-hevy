@@ -17,6 +17,7 @@
 <script src="modo.js"></script>
 </head>
 <body>
+<div id="fondo" aria-hidden="true"></div>
 <main>
 <section id="s-moldear">
   <header class="top"><div><h1 data-en="Shape">Moldear</h1><p class="mute" id="mS"></p></div><div class="bot"><button class="ico" data-sync data-enl="Sync with Hevy" aria-label="Sincronizar con Hevy"></button><button class="ico" data-aj data-enl="Settings" aria-label="Ajustes"></button></div></header>
@@ -28,30 +29,37 @@
     <div class="cifra"><b id="mA"></b><i id="flecha"></i><b id="mB"></b><span class="mute" data-en="sets per week">series por semana</span></div>
     <p class="mute small" id="mW"></p>
     <input id="ser" type="range" min="0" max="20" data-enl="Target sets per week" aria-label="Objetivo de series por semana">
-    <div class="niv"><div><b class="st" data-en="Surface level">Nivel de superficie</b><span class="mute small" id="nT"></span></div><div class="paso"><button id="nm" data-enl="Lower the level" aria-label="Bajar nivel">−</button><b id="nV"></b><button id="np" data-enl="Raise the level" aria-label="Subir nivel">+</button></div></div>
-    <div class="chips"><button id="sup" data-en="To the surface">A la superficie</button><button id="rec" data-en="Suggested step">Paso recomendado</button><button id="igu" data-en="Same level for all">Igualar niveles</button></div>
-    <details class="orig"><summary id="orT"></summary><div id="orL"></div></details>
+    <div class="chips dosb"><button id="sup" data-en="Surface this one">Este a la superficie</button><button id="todos" data-en="Surface them all">Todos a la superficie</button><button id="rec" data-en="Suggested step">Paso recomendado</button></div>
+    <div class="filas" id="mFilas"></div>
   </div>
   <div class="card" id="resumen"></div>
 </section>
 
 <section id="s-rutina" hidden>
-  <header class="top"><div><h1 data-en="Strata routine">Rutina Strata</h1><p class="mute" id="rS"></p></div><div class="bot"><button class="ico" data-sync data-enl="Sync with Hevy" aria-label="Sincronizar con Hevy"></button><button class="ico" data-aj data-enl="Settings" aria-label="Ajustes"></button></div></header>
-  <div class="card"><div class="tres"><div><b id="kS"></b><span class="mute" data-en="sets">series</span></div><div><b id="kR"></b><span class="mute" data-en="reps">repeticiones</span></div><div><b id="kM"></b><span class="mute" data-en="minutes">minutos</span></div></div>
-    <b class="st lab" data-en="What is it for?">¿Para qué la quieres?</b><div class="seg" id="para"></div><p class="mute small" id="paraT"></p>
-    <b class="st lab" data-en="How long do you have?">¿Cuánto tiempo tienes?</b><div class="seg" id="tiempo"></div>
-    <b class="st lab" data-en="What kit do you have?">¿Con qué entrenas?</b><div class="seg" id="sitio"></div>
-    <b class="st lab" data-en="Which exercises?">¿Qué ejercicios?</b><div class="seg" id="nov"></div></div>
-  <div id="rA"></div><div class="exs" id="plan"></div>
-  <div class="card" id="hevy"></div>
+  <header class="top"><div><h1 data-en="Your plan">Tu plan</h1><p class="mute" id="rS"></p></div><div class="bot"><button class="ico" data-sync data-enl="Sync with Hevy" aria-label="Sincronizar con Hevy"></button><button class="ico" data-aj data-enl="Settings" aria-label="Ajustes"></button></div></header>
+  <div id="sinR">
+    <div class="card"><h2 data-en="To reach your targets">Para alcanzar tus objetivos</h2>
+      <div class="tres"><div><b id="kS"></b><span class="mute" data-en="sets">series</span></div><div><b id="kR"></b><span class="mute" data-en="reps">repeticiones</span></div><div><b id="kM"></b><span class="mute" data-en="minutes">minutos</span></div></div>
+      <div class="filas" id="pFilas"></div></div>
+    <div id="rA"></div>
+    <div class="card"><h2 data-en="Your roadmap">Tu hoja de ruta</h2>
+      <div class="niv"><b class="st" data-en="Sessions per week">Sesiones por semana</b><div class="paso"><button id="pm" data-enl="Fewer sessions" aria-label="Menos sesiones">−</button><b id="por"></b><button id="pp" data-enl="More sessions" aria-label="Más sesiones">+</button></div></div>
+      <b class="st lab" data-en="Minutes per session">Minutos por sesión</b><div class="seg" id="dur"></div>
+      <div id="hR"><div class="res"><b id="hT"></b><span class="mute small" id="hF"></span></div><div id="hC"></div><p class="mute small" id="hN"></p></div></div>
+    <div id="eB"></div>
+  </div>
+  <div id="conR" hidden></div>
 </section>
 
 <section id="s-cuerpo" hidden>
-  <header class="top"><div><h1 data-en="Body">Cuerpo</h1><p class="mute" data-en="Tap where something bothers you. The routine adapts.">Toca donde notes molestia. La rutina se adapta.</p></div><div class="bot"><button class="ico" data-aj data-enl="Settings" aria-label="Ajustes"></button></div></header>
-  <div class="card" style="padding:12px 6px 4px"><svg id="c" viewBox="0 0 360 384"></svg></div>
-  <div class="card"><div class="hd"><h2 id="zN"></h2><b class="dose" id="zV"></b></div><input id="dol" type="range" min="0" max="10" data-enl="Discomfort level" aria-label="Nivel de molestia"><p id="zE" style="min-height:66px"></p><div class="chips" id="marc"></div></div>
-  <button class="main" id="verR" data-en="See my adapted routine">Ver mi rutina adaptada</button>
-  <p class="mute small pie" data-en="This adjusts a workout, it is not a diagnosis. What you mark stays on this device, never goes to Hevy and is deleted after 3 days.">Esto ajusta un entreno, no es un diagnóstico. Lo que marques se queda en este dispositivo, no va a Hevy y se borra a los 3 días.</p>
+  <header class="top"><div><h1 data-en="Body">Cuerpo</h1><p class="mute" id="cS"></p></div><div class="bot"><button class="ico" data-sync data-enl="Sync with Hevy" aria-label="Sincronizar con Hevy"></button><button class="ico" data-aj data-enl="Settings" aria-label="Ajustes"></button></div></header>
+  <div class="seg" id="vista"></div>
+  <div class="card" style="padding:12px 6px 12px"><svg id="c" viewBox="0 0 360 384"></svg><p class="mute small ley" id="cLey"></p></div>
+  <div class="card" id="cInf"></div>
+  <div class="card" id="cEq"></div>
+  <div id="cDol" hidden><div class="card"><div class="hd"><h2 id="zN"></h2><b class="dose" id="zV"></b></div><input id="dol" type="range" min="0" max="10" data-enl="Discomfort level" aria-label="Nivel de molestia"><p id="zE" style="min-height:66px"></p><div class="chips" id="marc"></div></div>
+  <button class="main" id="verR" data-en="See my adapted plan">Ver mi plan adaptado</button>
+  <p class="mute small pie" data-en="This adjusts a workout, it is not a diagnosis. What you mark stays on this device, never goes to Hevy and is deleted after 3 days.">Esto ajusta un entreno, no es un diagnóstico. Lo que marques se queda en este dispositivo, no va a Hevy y se borra a los 3 días.</p></div>
 </section>
 
 <section id="s-progreso" hidden>
@@ -60,9 +68,7 @@
   <div class="card"><div class="hd"><div><h2 id="wN"></h2><span class="mute small" id="wV"></span></div><button class="ico" id="play" data-enl="Play" aria-label="Reproducir"></button></div><input id="sem" type="range" min="0" data-enl="Week" aria-label="Semana"></div>
   <div class="card"><h2 data-en="Your last weeks at a glance">Tus últimas semanas de un vistazo</h2><div id="cal" role="img"></div><p class="mute small ley"><span><i class="c0"></i><em data-en="nothing">nada</em></span><span><i class="c1"></i><em data-en="under half">menos de la mitad</em></span><span><i class="c2"></i><em data-en="close">cerca</em></span><span><i class="c3"></i><em data-en="at your level">en tu nivel</em></span></p><p class="small" id="calT" role="status"></p></div>
   <div class="tiles" id="tiles"></div>
-  <div class="card"><h2 data-en="By muscle">Por músculo</h2><div id="mus"></div></div>
-  <div class="card"><div class="lead"><svg id="oI" viewBox="0 0 90 90" aria-hidden="true"></svg><div><h2 id="oT"></h2><span class="mute small" data-en="What you started and dropped">Lo que empezaste y dejaste</span></div></div><div id="obras"></div></div>
-  <div class="card" id="dudas"></div>
+  <div class="card filas" id="pFil"></div>
 </section>
 
 <section id="s-semana" hidden>
@@ -78,6 +84,7 @@
 <noscript><p style="padding:20px">Strata needs JavaScript.</p></noscript>
 <nav id="nav" data-enl="Sections" aria-label="Secciones"></nav>
 <dialog id="aj" data-enl="Settings" aria-label="Ajustes"></dialog>
+<dialog id="hoja" data-enl="Details" aria-label="Detalles"></dialog>
 <div id="toast" role="status"></div>
 <script src="datos.js"></script>
 <script src="temas.js"></script>
