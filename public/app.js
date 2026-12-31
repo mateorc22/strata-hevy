@@ -137,5 +137,5 @@ let tm=0;const para=()=>{clearInterval(tm);tm=0};$('play').onclick=()=>{if(tm){p
 const otra=()=>{aplicaModo();pinta()};matchMedia('(prefers-color-scheme:dark)').addEventListener('change',otra);new MutationObserver(otra).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 if(LG==='en')document.querySelectorAll('[data-en],[data-enl],[data-enp]').forEach(e=>{const d=e.dataset;if(d.en)e.textContent=d.en;if(d.enl)e.setAttribute('aria-label',d.enl);if(d.enp)e.placeholder=d.enp});if(LB!==S.lb&&S.lb!=null)window.LB=S.lb;
 window.modoStrata=S.modo;aplicaModo();calcula();pinta();sube();
-Cx.inicio().then(q=>{q=q||{};if(q.nuevo)return sincroniza();if(S.real&&q.fuera)cae({codigo:'sesion'});else if(S.real&&Cx.dentro()&&Date.now()-D.al>6e4)sincroniza(1);if(q.error){error=q.error;pinta()}});
+Cx.inicio().then(q=>{q=q||{};if(q.nuevo)return sincroniza();if(S.real&&q.fuera)cae({codigo:'sesion'});else if(S.real&&Cx.dentro()&&Date.now()-D.al>(Cx.cada||6e4))sincroniza(1);if(q.error){error=q.error;pinta()}});
 }
