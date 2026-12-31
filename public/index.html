@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Strata</title>
+<meta name="description" content="Raise your muscles above the surface. Strata reads your Hevy history, shows which muscles lag and leaves the routine ready in Hevy.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-192.png">
+<meta name="theme-color" content="#0b0c0e" media="(prefers-color-scheme:dark)">
+<meta name="theme-color" content="#f1f2f4">
+<meta property="og:title" content="Strata">
+<meta property="og:description" content="Raise your muscles above the surface, with your Hevy data.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="fuentes/fuentes.css">
+<link rel="stylesheet" href="estilo.css">
+<script src="modo.js"></script>
+</head>
+<body>
+<main>
+<section id="s-moldear">
+  <header class="top"><div><h1 data-en="Shape">Moldear</h1><p class="mute" id="mS"></p></div><div class="bot"><button class="ico" data-sync data-enl="Sync with Hevy" aria-label="Sincronizar con Hevy"></button><button class="ico" data-aj data-enl="Settings" aria-label="Ajustes"></button></div></header>
+  <div id="aviso"></div>
+  <div class="lam"><svg id="g" viewBox="0 0 390 356" role="img" data-enl="Weekly sets for each muscle against its level" aria-label="Series por semana de cada músculo respecto a su nivel"></svg></div>
+  <p class="mute pista" id="pista" data-en="Drag a muscle up: that is your weekly target.">Arrastra un músculo hacia arriba: ese es tu objetivo semanal.</p>
+  <div class="card">
+    <div class="hd"><h2 id="mN"></h2><span class="mute" id="mF"></span></div>
+    <div class="cifra"><b id="mA"></b><i id="flecha"></i><b id="mB"></b><span class="mute" data-en="sets per week">series por semana</span></div>
+    <p class="mute small" id="mW"></p>
+    <input id="ser" type="range" min="0" max="20" data-enl="Target sets per week" aria-label="Objetivo de series por semana">
+    <div class="niv"><div><b class="st" data-en="Surface level">Nivel de superficie</b><span class="mute small" id="nT"></span></div><div class="paso"><button id="nm" data-enl="Lower the level" aria-label="Bajar nivel">−</button><b id="nV"></b><button id="np" data-enl="Raise the level" aria-label="Subir nivel">+</button></div></div>
+    <div class="chips"><button id="sup" data-en="To the surface">A la superficie</button><button id="rec" data-en="Suggested step">Paso recomendado</button><button id="igu" data-en="Same level for all">Igualar niveles</button></div>
+    <details class="orig"><summary id="orT"></summary><div id="orL"></div></details>
+  </div>
+  <div class="card" id="resumen"></div>
+</section>
+
+<section id="s-rutina" hidden>
+  <header class="top"><div><h1 data-en="Strata routine">Rutina Strata</h1><p class="mute" id="rS"></p></div><div class="bot"><button class="ico" data-sync data-enl="Sync with Hevy" aria-label="Sincronizar con Hevy"></button><button class="ico" data-aj data-enl="Settings" aria-label="Ajustes"></button></div></header>
+  <div class="card"><div class="tres"><div><b id="kS"></b><span class="mute" data-en="sets">series</span></div><div><b id="kR"></b><span class="mute" data-en="reps">repeticiones</span></div><div><b id="kM"></b><span class="mute" data-en="minutes">minutos</span></div></div>
+    <b class="st lab" data-en="What is it for?">¿Para qué la quieres?</b><div class="seg" id="para"></div><p class="mute small" id="paraT"></p>
+    <b class="st lab" data-en="How long do you have?">¿Cuánto tiempo tienes?</b><div class="seg" id="tiempo"></div>
+    <b class="st lab" data-en="What kit do you have?">¿Con qué entrenas?</b><div class="seg" id="sitio"></div>
+    <b class="st lab" data-en="Which exercises?">¿Qué ejercicios?</b><div class="seg" id="nov"></div></div>
+  <div id="rA"></div><div class="exs" id="plan"></div>
+  <div class="card" id="hevy"></div>
+</section>
+
+<section id="s-cuerpo" hidden>
+  <header class="top"><div><h1 data-en="Body">Cuerpo</h1><p class="mute" data-en="Tap where something bothers you. The routine adapts.">Toca donde notes molestia. La rutina se adapta.</p></div><div class="bot"><button class="ico" data-aj data-enl="Settings" aria-label="Ajustes"></button></div></header>
+  <div class="card" style="padding:12px 6px 4px"><svg id="c" viewBox="0 0 360 384"></svg></div>
+  <div class="card"><div class="hd"><h2 id="zN"></h2><b class="dose" id="zV"></b></div><input id="dol" type="range" min="0" max="10" data-enl="Discomfort level" aria-label="Nivel de molestia"><p id="zE" style="min-height:66px"></p><div class="chips" id="marc"></div></div>
+  <button class="main" id="verR" data-en="See my adapted routine">Ver mi rutina adaptada</button>
+  <p class="mute small pie" data-en="This adjusts a workout, it is not a diagnosis. What you mark stays on this device, never goes to Hevy and is deleted after 3 days.">Esto ajusta un entreno, no es un diagnóstico. Lo que marques se queda en este dispositivo, no va a Hevy y se borra a los 3 días.</p>
+</section>
+
+<section id="s-progreso" hidden>
+  <header class="top"><div><h1 data-en="Progress">Progreso</h1><p class="mute" id="pS"></p></div><div class="bot"><button class="ico" data-sync data-enl="Sync with Hevy" aria-label="Sincronizar con Hevy"></button><button class="ico" data-aj data-enl="Settings" aria-label="Ajustes"></button></div></header>
+  <div class="lam"><svg id="p" viewBox="0 0 390 356" role="img" data-enl="Four-week average per muscle" aria-label="Media de cuatro semanas por músculo"></svg></div>
+  <div class="card"><div class="hd"><div><h2 id="wN"></h2><span class="mute small" id="wV"></span></div><button class="ico" id="play" data-enl="Play" aria-label="Reproducir"></button></div><input id="sem" type="range" min="0" data-enl="Week" aria-label="Semana"></div>
+  <div class="card"><h2 data-en="Your last weeks at a glance">Tus últimas semanas de un vistazo</h2><div id="cal" role="img"></div><p class="mute small ley"><span><i class="c0"></i><em data-en="nothing">nada</em></span><span><i class="c1"></i><em data-en="under half">menos de la mitad</em></span><span><i class="c2"></i><em data-en="close">cerca</em></span><span><i class="c3"></i><em data-en="at your level">en tu nivel</em></span></p><p class="small" id="calT" role="status"></p></div>
+  <div class="tiles" id="tiles"></div>
+  <div class="card"><h2 data-en="By muscle">Por músculo</h2><div id="mus"></div></div>
+  <div class="card"><div class="lead"><svg id="oI" viewBox="0 0 90 90" aria-hidden="true"></svg><div><h2 id="oT"></h2><span class="mute small" data-en="What you started and dropped">Lo que empezaste y dejaste</span></div></div><div id="obras"></div></div>
+  <div class="card" id="dudas"></div>
+</section>
+
+<section id="s-semana" hidden>
+  <header class="top"><div><h1 data-en="Your week">Tu semana</h1><p class="mute" data-en="To show off, or to laugh at yourself.">Para presumir o para reírte de ti.</p></div><div class="bot"><button class="ico" data-aj data-enl="Settings" aria-label="Ajustes"></button></div></header>
+  <div class="card nav2"><button class="ico" id="sA" data-enl="Previous week" aria-label="Semana anterior"></button><b id="sN"></b><button class="ico" id="sB" data-enl="Next week" aria-label="Semana siguiente"></button></div>
+  <div class="seg" id="fmt"></div>
+  <canvas id="lienzo" width="1080" height="1500" role="img"></canvas>
+  <div class="seg" id="tono"></div>
+  <label class="st lab" for="firma" data-en="Your name on the image">Tu nombre en la imagen</label><input id="firma" type="text" maxlength="24" data-enp="Optional" placeholder="Opcional" autocomplete="off">
+  <button class="main" id="guardar" style="margin-top:14px">Guardar imagen</button><p class="mute small pie" id="gE" role="status"></p>
+</section>
+</main>
+<noscript><p style="padding:20px">Strata needs JavaScript.</p></noscript>
+<nav id="nav" data-enl="Sections" aria-label="Secciones"></nav>
+<dialog id="aj" data-enl="Settings" aria-label="Ajustes"></dialog>
+<div id="toast" role="status"></div>
+<script src="datos.js"></script>
+<script src="temas.js"></script>
+<script src="logica.js"></script>
+<script src="conexion-web.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

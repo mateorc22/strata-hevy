@@ -1,0 +1,11 @@
+{
+  "name": "strata-hevy",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "LLAVERO", "class_name": "Llavero" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Llavero"] }],
+  "observability": { "enabled": true },
+  // Personal API keys are only accepted while there is no OAuth app configured.
+  "vars": { "PERMITIR_CLAVE": "1" }
+}
