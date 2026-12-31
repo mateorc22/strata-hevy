@@ -60,6 +60,10 @@ test('clave personal: acepta la buena, rechaza la mala y se puede desactivar', a
 test('con OAuth configurado ya no se aceptan claves personales', async () => {
   const s = sitio(); assert.equal((await s.va('/api/clave', { metodo: 'POST', cuerpo: { clave: '11111111-2222-3333-4444-555555555555' } })).status, 403);
 });
+test('si Hevy no acepta el secreto lo dice, y no lo confunde con otra cosa', async () => {
+  const s = sitio({ HEVY_CLIENT_SECRET: 'otro' }), err = console.error, log = []; console.error = (...a) => log.push(a.join(' ')); const r = await s.entra(); console.error = err;
+  assert.equal(r.headers.get('location'), '/?error=acceso'); assert.ok(log.some(l => l.includes('invalid_client'))); assert.ok(!log.join().includes('otro')); assert.equal((await (await s.va('/api/estado')).json()).dentro, false);
+});
 test('pide a Hevy solo los cambios desde una fecha', async () => {
   const s = sitio(); await s.entra(); s.h.eventos = [{ t: '2026-12-30T10:00:00Z', type: 'deleted', id: 'w1' }, { t: '2026-11-01T10:00:00Z', type: 'deleted', id: 'w2' }];
   assert.deepEqual((await (await s.va('/api/cambios?desde=2026-12-01T00:00:00Z&pagina=1')).json()).events, [{ type: 'deleted', id: 'w1' }]); assert.equal((await s.va('/api/cambios?desde=ayer')).status, 400);

@@ -44,7 +44,11 @@ const conClave = env => env.PERMITIR_CLAVE === '1' && !conOAuth(env);
 const vuelta = (env, url) => (env.URL_PUBLICA || url.origin).replace(/\/$/, '') + '/api/vuelta';
 async function pideToken(env, campos) {
   const r = await fetch(env.HEVY_TOKEN || TOKEN, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' }, body: new URLSearchParams({ ...campos, client_id: env.HEVY_CLIENT_ID, client_secret: env.HEVY_CLIENT_SECRET }) });
-  if (!r.ok) { await r.body?.cancel(); throw fallo(r.status === 429 ? 'espera' : r.status >= 500 ? 'hevy' : 'sesion', r.status === 429 ? 429 : r.status >= 500 ? 502 : 401); }
+  if (!r.ok) {
+    // solo el código de error, nunca lo enviado ni lo recibido
+    let motivo = ''; try { motivo = String((await r.json()).error).slice(0, 40); } catch { /* sin detalle */ }
+    throw Object.assign(fallo(r.status === 429 ? 'espera' : r.status >= 500 ? 'hevy' : 'sesion', r.status === 429 ? 429 : r.status >= 500 ? 502 : 401), { motivo: r.status + ' ' + motivo });
+  }
   const j = await r.json();
   if (!j.access_token) throw fallo('hevy', 502);
   return { m: 'oauth', a: j.access_token, r: j.refresh_token, e: Date.now() + (j.expires_in || 3600) * 1000, u: j.username || null };
@@ -101,13 +105,13 @@ async function api(req, env, url) {
     const st = galleta(req, ESTADO), code = url.searchParams.get('code');
     if (url.searchParams.get('error')) return ir('error=cancelado');
     if (!st || !code || st !== url.searchParams.get('state')) return ir('error=estado');
-    try { return ir('conectado', pon(SESION, await cierra(env, await pideToken(env, { grant_type: 'authorization_code', code })), DIAS * 86400)); } catch { return ir('error=estado'); }
+    try { return ir('conectado', pon(SESION, await cierra(env, await pideToken(env, { grant_type: 'authorization_code', code })), DIAS * 86400)); } catch (e) { console.error('Hevy no da el acceso', e.status, e.motivo || e.message); return ir('error=' + (e.error === 'espera' ? 'espera' : 'acceso')); }
   }
   // lo que cambia algo solo se acepta desde nuestra propia página
   if (m !== 'GET' && (req.headers.get('x-strata') !== '1' || (req.headers.get('origin') && req.headers.get('origin') !== url.origin))) return json({ error: 'origen' }, 403);
   if (m === 'POST' && ruta === 'salir') return json({ ok: true }, 200, { 'set-cookie': pon(SESION, '', 0) });
   if (m === 'POST' && ruta === 'clave') {
-    if (!conClave(env)) return json({ error: 'permiso' }, 403);
+    if (!conClave(env)) return json({ error: 'sinclave' }, 403);
     const k = String((await req.json().catch(() => ({}))).clave || '');
     if (!/^[\w-]{16,100}$/.test(k)) return json({ error: 'clave' }, 400);
     const s = { m: 'clave', k };
