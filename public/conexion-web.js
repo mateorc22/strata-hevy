@@ -17,7 +17,7 @@ window.Conexion={
   privacidad:'privacidad.html',
   comparte:!!(navigator.canShare&&navigator.canShare({files:[new File([''],'a.png',{type:'image/png'})]})),
   async inicio(){const q=new URLSearchParams(location.search),err=q.get('error'),nuevo=q.has('conectado');if(err||nuevo)history.replaceState(null,'','/');try{est=await api('estado')}catch(e){return null}const fuera=!est.dentro;return err?{fuera,error:FALLO[err]||L('No se ha podido conectar con Hevy.','Could not connect with Hevy.')}:{fuera,nuevo:nuevo&&est.dentro}},
-  dentro:()=>est.dentro,entrar:pide,async salir(){try{await api('salir','POST')}catch(e){}est.dentro=false},
+  dentro:()=>est.dentro,cuenta:()=>est.usuario,entrar:pide,async salir(){try{await api('salir','POST')}catch(e){}est.dentro=false},
   // con entrenos ya leídos solo se piden los cambios desde la última vez; si no, el último año
   async entrenos(av,previos,desde){if(previos&&Date.now()-desde<30*864e5){const v=await paginas('cambios?desde='+encodeURIComponent(new Date(desde-6e5).toISOString())+'&','events',null,12);if(v.n<=12){const m=new Map(previos.map(w=>[w.id,w])),ya=new Set();for(const e of v){const id=e.type==='deleted'?e.id:e.workout&&e.workout.id;if(!id||ya.has(id))continue;ya.add(id);if(e.type==='deleted')m.delete(id);else m.set(id,compacta(e.workout))}return[...m.values()]}}
     return(await paginas('entrenos?','workouts',av,60,o=>o.length&&Date.now()-new Date(o[o.length-1].start_time)>ANO)).map(compacta)},

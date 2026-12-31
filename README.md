@@ -43,7 +43,7 @@ There is no AI. The same data always gives the same routine.
 
 ## Privacy and safety
 
-- The server stores no user data. Hevy tokens travel in an encrypted (AES-GCM), HttpOnly cookie, and workouts are kept in the user's browser.
+- The server stores no user data. Hevy tokens and the username travel in an encrypted (AES-GCM), HttpOnly cookie, and workouts are kept in the user's browser.
 - It only writes routines titled "Strata", and checks the title in Hevy before every update.
 - Scopes: `read-workout`, `modify-routine` (which includes reading routines) and `read-exercise`.
 - After the first read, only changes are requested (`/v1/workouts/events`).
