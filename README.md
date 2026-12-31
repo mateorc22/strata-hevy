@@ -21,7 +21,7 @@ The picture comes in eight themes (terrain, city, forest, ice cream, cake, castl
 
 ## Try it
 
-Open the app: it starts with an invented athlete, so everything works without an account. Press **Connect** to use your own Hevy data. Nothing is written to Hevy until you press **Create Strata in my Hevy**.
+Open [strata-hevy.mateorc22.workers.dev](https://strata-hevy.mateorc22.workers.dev): it starts with an invented athlete, so everything works without an account. Press **Connect** to use your own Hevy data. Nothing is written to Hevy until you press **Create Strata in my Hevy**.
 
 ## How it decides
 
@@ -65,7 +65,7 @@ It runs on the Cloudflare Workers free plan, with no build step.
 
 1. In Cloudflare: Workers & Pages, Create, import this repository.
 2. In Hevy, create an OAuth app at [developers.hevy.com/apps](https://developers.hevy.com/apps) with the three scopes above and this redirect URI, exactly: `https://YOUR-WORKER.workers.dev/api/vuelta`
-3. In the Worker, Settings, Variables and Secrets, add `HEVY_CLIENT_ID` and `HEVY_CLIENT_SECRET` as secrets.
+3. Put your client ID in `wrangler.jsonc`. In the Worker, Settings, Variables and Secrets, add `HEVY_CLIENT_SECRET` as a secret. Never commit it.
 
 Before step 3, the app accepts a personal Hevy API key so that its owner can test it. Once the OAuth app is configured, personal keys are refused.
 

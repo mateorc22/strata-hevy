@@ -6,6 +6,10 @@
   "durable_objects": { "bindings": [{ "name": "LLAVERO", "class_name": "Llavero" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Llavero"] }],
   "observability": { "enabled": true },
-  // Personal API keys are only accepted while there is no OAuth app configured.
-  "vars": { "PERMITIR_CLAVE": "1" }
+  "vars": {
+    // The client ID is public (it travels in the sign-in address). The secret is not here: it is set in the Cloudflare dashboard.
+    "HEVY_CLIENT_ID": "6991427cba6e688adcdceccf3e8a8b5e",
+    // Personal API keys are only accepted while the OAuth secret is missing.
+    "PERMITIR_CLAVE": "1"
+  }
 }
