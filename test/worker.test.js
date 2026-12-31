@@ -82,3 +82,14 @@ test('cuenta sin entrenos y configuración incompleta', async () => {
   const s = sitio({}, { entrenos: 0 }); await s.entra(); assert.equal((await (await s.va('/api/entrenos')).json()).workouts.length, 0);
   const t = sitio({ SESSION_KEY: '', HEVY_CLIENT_ID: '' }); assert.equal((await t.va('/api/clave', { metodo: 'POST', cuerpo: { clave: '11111111-2222-3333-4444-555555555555' } })).status, 500);
 });
+
+test('Sotto tiene su rutina, y ni Sotto ni Strata pisan la del otro ni las tuyas', async () => {
+  const s = sitio(); await s.entra(); assert.equal((await s.va('/api/rutina', { metodo: 'POST', cuerpo: rutina({ title: 'Sotto · espalda y brazo, 35 min' }) })).status, 200);
+  const r = s.h.rutinas.at(-1), pon = (id, title) => s.va('/api/rutina/' + id, { metodo: 'PUT', cuerpo: rutina({ title }) });
+  assert.equal((await pon(r.id, 'Sotto · pierna, 40 min')).status, 200); assert.equal((await pon(r.id, 'Strata')).status, 409); assert.equal((await pon('ajena-0001', 'Sotto')).status, 409);
+  for (const t of ['Sottovoce', 'Mi Sotto', 'Sotto ·', 'sotto']) assert.equal((await s.va('/api/rutina', { metodo: 'POST', cuerpo: rutina({ title: t }) })).status, 400, t);
+});
+test('al entrar desde Sotto se vuelve a Sotto', async () => {
+  const s = await sitio(); const a = await s.va('/api/entrar?de=sotto'), st = new URL(a.headers.get('location')).searchParams.get('state'); assert.match(st, /^sotto\./);
+  const v = await s.va(`/api/vuelta?code=${s.h.codigo()}&state=${st}`); assert.match(v.headers.get('location'), /^\/sotto\/\?conectado/);
+});

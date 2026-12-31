@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Sotto</title>
+<meta name="description" content="A quiet assistant for Hevy. One piece of advice at a time, already in your next session, and it checks whether it was right.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-192.png">
+<meta name="theme-color" content="#0b1012" media="(prefers-color-scheme:dark)">
+<meta name="theme-color" content="#e9f0ef">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../fuentes/fuentes.css">
+<link rel="stylesheet" href="../estilo.css">
+<link rel="stylesheet" href="sotto.css">
+<script src="../modo.js" data-clave="sotto"></script>
+</head>
+<body>
+<div id="fondo" aria-hidden="true"><i></i><i></i><i></i></div>
+<main>
+<section>
+<header class="top"><div><h1>Sotto</h1><p class="mute" id="sub"></p></div><div class="bot"><button class="ico" id="sync" data-a="sync"></button><button class="ico" id="ajb" data-a="ajustes"></button></div></header>
+<div id="aviso"></div>
+<div class="seg" id="prof"></div>
+<div id="todo"></div>
+</section>
+</main>
+<noscript><p style="padding:20px">Sotto needs JavaScript.</p></noscript>
+<dialog id="hoja"></dialog>
+<div id="fiesta" aria-hidden="true"></div>
+<div id="toast" role="status"></div>
+<script src="../datos.js"></script>
+<script src="../temas.js"></script>
+<script src="../logica.js"></script>
+<script src="motor.js"></script>
+<script src="voz.js"></script>
+<script src="demo.js"></script>
+<script src="../conexion-web.js" data-marca="Sotto" data-raiz="/sotto/"></script>
+<script src="app.js"></script>
+</body>
+</html>

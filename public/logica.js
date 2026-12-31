@@ -99,7 +99,7 @@ function noticias(A,i,niv){const s=A.sem[i],fin=masDias(s.t,7),v=s.v,rec=[],nue=
   let m=0;v.forEach((q,g)=>{const a=q/niv[g],b=v[m]/niv[m];if(a<b-.001||(Math.abs(a-b)<.001&&ult[g]<ult[m]))m=g});return{s,fin,v,rec,nue,m,ult:ult[m],todo:v.every((q,g)=>q>=niv[g])}}
 
 /* de la respuesta de Hevy al formato corto que usa la app */
-const seriesH=e=>(e.sets||[]).map(s=>[s.type==='warmup'?'w':'n',s.weight_kg||null,s.reps||null,s.duration_seconds||null]),
+const seriesH=e=>(e.sets||[]).map(s=>[s.type==='warmup'?'w':'n',s.weight_kg||null,s.reps||null,s.duration_seconds||null,s.rpe??null]),
  compacta=w=>({id:w.id,t:w.title||L('Entreno','Workout'),r:w.routine_id||null,a:+new Date(w.start_time),b:+new Date(w.end_time),x:(w.exercises||[]).map(e=>({id:e.exercise_template_id,t:e.title,s:seriesH(e)}))}),
  compactaR=r=>({id:r.id,t:r.title,f:r.folder_id??null,c:+new Date(r.created_at),x:(r.exercises||[]).map(e=>({id:e.exercise_template_id,t:e.title,s:seriesH(e)}))}),
  GRUPOH={quadriceps:0,glutes:1,hamstrings:1,abductors:1,adductors:1,abdominals:2,lats:3,upper_back:3,lower_back:3,traps:3,chest:4,shoulders:5,biceps:6,triceps:6},

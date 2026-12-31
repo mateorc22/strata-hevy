@@ -1,5 +1,5 @@
 // Se carga antes de pintar: modo claro u oscuro, idioma y unidades, para no enseñar nada equivocado.
-{let a={};try{a=JSON.parse(localStorage.getItem('strata3')||'{}')||{}}catch(e){}
+{let a={};window.CLAVE=(document.currentScript&&document.currentScript.dataset.clave)||'strata3';try{a=JSON.parse(localStorage.getItem(CLAVE)||'{}')||{}}catch(e){}
 const nav=navigator.language||'';
 window.LG=a.lang==='es'||a.lang==='en'?a.lang:/^es/i.test(nav)?'es':'en';
 window.LB=typeof a.lb==='boolean'?a.lb:/^en-(US|LR)/i.test(nav);

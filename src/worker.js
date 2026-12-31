@@ -1,7 +1,7 @@
 /* Servidor de Strata (Cloudflare Workers). No guarda datos de nadie: el acceso a Hevy viaja cifrado en una cookie
    que la página no puede leer. Solo escribe rutinas que se llaman «Strata». */
 const TOKEN = 'https://hevy.com/api/token', PERMISO = 'https://hevy.com/oauth/authorize', API = 'https://api.hevyapp.com';
-const SESION = '__Host-strata', ESTADO = '__Host-estado', DIAS = 60, TITULO = 'Strata';
+const SESION = '__Host-strata', ESTADO = '__Host-estado', DIAS = 60, TITULO = /^(Strata|Sotto)( · [^\n]{1,60})?$/, marca = t => (TITULO.exec(t || '') || [])[1];
 
 const json = (o, status = 200, extra = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...extra } });
 const fallo = (error, status) => Object.assign(Error(error), { error, status });
@@ -80,8 +80,8 @@ function cliente(env, s) {
 const num = (v, max) => v == null ? null : Number.isFinite(v) && v >= 0 && v <= max ? v : NaN, ent = (v, max) => v == null ? null : Number.isInteger(v) && v >= 0 && v <= max ? v : NaN;
 function revisa(b, nueva) {
   const r = b && b.routine, mal = () => { throw fallo('datos', 400); };
-  if (!r || r.title !== TITULO || !Array.isArray(r.exercises) || !r.exercises.length || r.exercises.length > 40) mal();
-  const o = { title: TITULO, notes: String(r.notes || '').slice(0, 1000), exercises: r.exercises.map(e => {
+  if (!r || typeof r.title !== 'string' || !marca(r.title) || !Array.isArray(r.exercises) || !r.exercises.length || r.exercises.length > 40) mal();
+  const o = { title: r.title, notes: String(r.notes || '').slice(0, 1000), exercises: r.exercises.map(e => {
     if (!/^[\w-]{4,64}$/.test(e.exercise_template_id || '') || !Array.isArray(e.sets) || !e.sets.length || e.sets.length > 12) mal();
     return { exercise_template_id: e.exercise_template_id, superset_id: null, rest_seconds: ent(e.rest_seconds, 900), notes: String(e.notes || '').slice(0, 500), sets: e.sets.map(s => {
       const q = { type: 'normal', weight_kg: num(s.weight_kg, 1000), reps: ent(s.reps, 500), duration_seconds: ent(s.duration_seconds, 7200), distance_meters: null };
@@ -107,11 +107,11 @@ async function api(req, env, url) {
   if (m === 'GET' && ruta === 'entrar') {
     if (!conOAuth(env)) return Response.redirect(url.origin + '/?error=estado', 302);
     // la app de Android marca su entrada: así, si Hevy vuelve por el navegador, sabemos devolverla a la app
-    const st = (url.searchParams.get('app') ? 'app.' : '') + b64(crypto.getRandomValues(new Uint8Array(24)));
+    const st = (url.searchParams.get('app') ? 'app.' : url.searchParams.get('de') === 'sotto' ? 'sotto.' : '') + b64(crypto.getRandomValues(new Uint8Array(24)));
     return new Response(null, { status: 302, headers: { location: (env.HEVY_PERMISO || PERMISO) + '?' + new URLSearchParams({ client_id: env.HEVY_CLIENT_ID, redirect_uri: vuelta(env, url), state: st }), 'set-cookie': pon(ESTADO, st, 600), 'cache-control': 'no-store' } });
   }
   if (m === 'GET' && ruta === 'vuelta') {
-    const ir = (q, s) => { const h = new Headers({ location: '/?' + q, 'cache-control': 'no-store' }); h.append('set-cookie', pon(ESTADO, '', 0)); if (s) h.append('set-cookie', s); return new Response(null, { status: 302, headers: h }); };
+    const ir = (q, s) => { const h = new Headers({ location: (/^sotto\./.test(url.searchParams.get('state') || '') ? '/sotto/?' : '/?') + q, 'cache-control': 'no-store' }); h.append('set-cookie', pon(ESTADO, '', 0)); if (s) h.append('set-cookie', s); return new Response(null, { status: 302, headers: h }); };
     const st = galleta(req, ESTADO), code = url.searchParams.get('code');
     if (!st && /^app\.[\w-]{20,}$/.test(url.searchParams.get('state') || '')) return aLaApp(url);
     if (url.searchParams.get('error')) return ir('error=cancelado');
@@ -147,7 +147,7 @@ async function api(req, env, url) {
     const id = m === 'PUT' && /^rutina\/([\w-]{8,64})$/.exec(ruta);
     if (id) {
       const b = revisa(await req.json().catch(() => null)), q = await h.pide('/v1/routines/' + id[1]), r = Array.isArray(q.routine) ? q.routine[0] : q.routine || q;
-      if (r.title !== TITULO) throw fallo('nostrata', 409);
+      if (!marca(r.title) || marca(r.title) !== marca(b.routine.title)) throw fallo('nostrata', 409);
       await h.pide('/v1/routines/' + id[1], 'PUT', b); return await sale({ ok: true });
     }
     return await sale({ error: 'ruta' }, 404);
