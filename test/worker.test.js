@@ -31,6 +31,12 @@ test('el navegador nunca ve los accesos ni el secreto', async () => {
 test('rechaza una vuelta con el estado cambiado o repetida', async () => {
   const s = sitio(); await s.va('/api/entrar'); assert.equal((await s.va(`/api/vuelta?code=${s.h.codigo()}&state=otro`)).headers.get('location'), '/?error=estado'); assert.equal((await s.va('/api/estado').then(r => r.json())).dentro, false);
 });
+test('la vuelta de la app que cae en otro navegador se devuelve a la app sin gastar el código', async () => {
+  const s = sitio(), a = await s.va('/api/entrar?app=1'), st = new URL(a.headers.get('location')).searchParams.get('state'), code = s.h.codigo(), otro = sitio(); assert.match(st, /^app\./); globalThis.fetch = s.h.fetch;
+  const r = await otro.va(`/api/vuelta?code=${code}&state=${st}`), t = await r.text(); assert.equal(r.status, 200); assert.ok(t.includes('package=app.strata.hevy')); assert.ok(t.includes(code)); assert.equal(otro.tarro.size, 0);
+  assert.equal((await s.va(`/api/vuelta?code=${code}&state=${st}`)).headers.get('location'), '/?conectado');
+  assert.ok(!(await (await otro.va(`/api/vuelta?code=%22%3E%3Cscript%3E&state=${st}`)).text()).includes('<script>'));
+});
 test('renueva el acceso caducado una sola vez y guarda el nuevo', async () => {
   const s = sitio({}, { dura: 30 }); await s.entra(); s.h.dura = 3600; const v = s.tarro.get('__Host-strata');
   assert.equal((await s.va('/api/entrenos')).status, 200); assert.notEqual(s.tarro.get('__Host-strata'), v); await s.va('/api/rutinas'); assert.equal(s.h.llamadas.filter(l => l[1] === '/api/token').length, 2);

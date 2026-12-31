@@ -91,18 +91,29 @@ function revisa(b, nueva) {
   return { routine: o };
 }
 
+/* La vuelta ha caído en un navegador que no empezó la conexión: se pasa a la app, que comprueba el estado con su propia cookie.
+   El código no sirve sin ese estado ni sin el secreto del servidor. */
+function aLaApp(url) {
+  const q = new URLSearchParams(); for (const k of ['code', 'state', 'error']) if (/^[\w.~-]{1,2000}$/.test(url.searchParams.get(k) || '')) q.set(k, url.searchParams.get(k));
+  const a = `intent://${url.host}/api/vuelta?${q}#Intent;scheme=https;package=app.strata.hevy;end`.replace(/&/g, '&amp;');
+  return new Response(`<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=${a}"><title>Strata</title><style>body{font:17px/1.5 system-ui,sans-serif;margin:0;min-height:100vh;display:grid;place-content:center;gap:20px;text-align:center;padding:24px;box-sizing:border-box;background:#0d1822;color:#f5f4f0}a{background:#f5f4f0;color:#0d1822;border-radius:28px;padding:16px 26px;font-weight:600;text-decoration:none}</style><p>Hevy ha respondido.<br>Hevy has answered.</p><a href="${a}">Volver a Strata / Back to Strata</a></html>`,
+    { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'" } });
+}
+
 async function api(req, env, url) {
   const ruta = url.pathname.slice(5), m = req.method, pagina = Math.min(500, Math.max(1, parseInt(url.searchParams.get('pagina')) || 1));
   const dentro = await abre(env, galleta(req, SESION));
   if (m === 'GET' && ruta === 'estado') return json({ dentro: !!dentro, usuario: dentro?.u || null, oauth: conOAuth(env), clave: conClave(env) });
   if (m === 'GET' && ruta === 'entrar') {
     if (!conOAuth(env)) return Response.redirect(url.origin + '/?error=estado', 302);
-    const st = b64(crypto.getRandomValues(new Uint8Array(24)));
+    // la app de Android marca su entrada: así, si Hevy vuelve por el navegador, sabemos devolverla a la app
+    const st = (url.searchParams.get('app') ? 'app.' : '') + b64(crypto.getRandomValues(new Uint8Array(24)));
     return new Response(null, { status: 302, headers: { location: (env.HEVY_PERMISO || PERMISO) + '?' + new URLSearchParams({ client_id: env.HEVY_CLIENT_ID, redirect_uri: vuelta(env, url), state: st }), 'set-cookie': pon(ESTADO, st, 600), 'cache-control': 'no-store' } });
   }
   if (m === 'GET' && ruta === 'vuelta') {
     const ir = (q, s) => { const h = new Headers({ location: '/?' + q, 'cache-control': 'no-store' }); h.append('set-cookie', pon(ESTADO, '', 0)); if (s) h.append('set-cookie', s); return new Response(null, { status: 302, headers: h }); };
     const st = galleta(req, ESTADO), code = url.searchParams.get('code');
+    if (!st && /^app\.[\w-]{20,}$/.test(url.searchParams.get('state') || '')) return aLaApp(url);
     if (url.searchParams.get('error')) return ir('error=cancelado');
     if (!st || !code || st !== url.searchParams.get('state')) return ir('error=estado');
     try { return ir('conectado', pon(SESION, await cierra(env, await pideToken(env, { grant_type: 'authorization_code', code })), DIAS * 86400)); } catch (e) { console.error('Hevy no da el acceso', e.status, e.motivo || e.message); return ir('error=' + (e.error === 'espera' ? 'espera' : 'acceso')); }
