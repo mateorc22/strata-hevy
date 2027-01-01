@@ -3,8 +3,8 @@
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
-  "durable_objects": { "bindings": [{ "name": "LLAVERO", "class_name": "Llavero" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Llavero"] }],
+  "durable_objects": { "bindings": [{ "name": "LLAVERO", "class_name": "Llavero" }, { "name": "SILENCIOSO", "class_name": "Silencioso" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Llavero"] }, { "tag": "v2", "new_sqlite_classes": ["Silencioso"] }],
   // Only our own error lines are logged: no addresses, cookies or sign-in codes.
   "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
   "vars": {

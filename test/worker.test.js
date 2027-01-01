@@ -21,7 +21,7 @@ test('entra con Hevy, lee y cierra', async () => {
   const s = sitio(); const a = await s.va('/api/entrar'), u = new URL(a.headers.get('location'));
   assert.equal(u.origin + u.pathname, 'https://hevy.com/oauth/authorize'); assert.equal(u.searchParams.get('redirect_uri'), O + '/api/vuelta');
   assert.equal((await s.entra()).headers.get('location'), '/?conectado');
-  assert.deepEqual(await (await s.va('/api/estado')).json(), { dentro: true, usuario: 'prueba', oauth: true, clave: false });
+  assert.deepEqual(await (await s.va('/api/estado')).json(), { dentro: true, usuario: 'prueba', oauth: true, clave: false, auto: false });
   const e = await (await s.va('/api/entrenos?pagina=3')).json(); assert.equal(e.page_count, 3); assert.equal(e.workouts.length, 3);
   await s.va('/api/salir', { metodo: 'POST' }); assert.equal((await s.va('/api/entrenos')).status, 401);
 });

@@ -144,14 +144,18 @@ function revisa(A,q){if(A.hoy-q.t<21*DIA)return{r:null,d:Math.ceil((q.t+28*DIA-A
 /* ---- próxima sesión: la rutina que te toca, con las dosis de hoy y el consejo aplicado. Nunca toca las tuyas ---- */
 function tocaRutina(A,hist=[]){const uso=r=>{let u=0,k=0;A.W.forEach(w=>{const b=w.r===r.id?r.id:(q=>q&&q.base)([...hist].reverse().find(q=>q.rid===w.r&&q.a<=w.a));if(b===r.id){u=w.a;if(A.hoy-w.a<60*DIA)k++}});return{r,u,k}},R=A.rutinas.filter(r=>!suya(r.t)&&r.x.length).map(uso).filter(q=>q.k);if(R.length){const f=R.filter(q=>q.k>=2);const c=(f.length?f:R).sort((a,b)=>a.u-b.u)[0].r;return{id:c.id,t:c.t,x:c.x.map(e=>[e.id,e.t,e.s.filter(s=>s[0]!=='w').length||3])}}
   const v=A.W.slice(-6).filter(w=>w.x.length>=3),w=v.length>1?v[Math.max(0,v.length-3)]:v[0];return w?{id:null,t:w.t,x:w.x.map(e=>[e.id,e.t,e.s.filter(s=>s[0]!=='w').length||2])}:null}
-function prepara(M,c,hist,pain={},rid){const A=M.A,el=rid&&A.rutinas.find(r=>r.id===rid&&r.x.length),b=el?{id:el.id,t:el.t,x:el.x.map(e=>[e.id,e.t,e.s.filter(s=>s[0]!=='w').length||3])}:tocaRutina(A,hist);if(!b)return null;const S={mar:{},pain,out:[]},hecho=[];let l=b.x.map(([id,t,s])=>{const e=ficha(A,id)||{id,n:t,m:{},z:null,r:10,v:0};return linea2(A,S,e,Math.min(6,s))});const mia=q=>q.e.id===(c&&c.id),en=c&&l.find(mia),mk=t=>hecho.push(t);
+const SINRUT=['nada','sigue','datos','errata','constancia','separa','pausa','aprieta'],cabe=(c,l)=>!SINRUT.includes(c.t)&&(!c.id||l.some(q=>q.e.id===c.id)||c.t==='lastre'&&0);
+function aplica(M,c,l,si='g',out=[]){const A=M.A,S={mar:{},pain:{},out:[]},mia=q=>q.e.id===(c&&c.id),en=c&&l.find(mia);
   if(c){if(c.t==='sube'&&en){en.kg=c.d.kg;en.r=8}
     else if(c.t==='orden'&&en){l=[en,...l.filter(q=>q!==en)]}
     else if(c.t==='cambia'&&en&&c.d.otro&&!l.some(q=>q.e.id===c.d.otro.id)){const i=l.indexOf(en);l[i]=linea2(A,S,ficha(A,c.d.otro.id),en.s)}
     else if(c.t==='rango'&&en){const o=en.r,n=+c.d.a.split('-')[0];if(en.kg)en.kg=redondea(en.kg*(1+o/30)/(1+n/30)*.98);en.r=n}
-    else if((c.t==='suma'||c.t==='tira'||c.t==='olvido'||c.t==='piernas')){const g=c.g??0;if(en)en.s=Math.min(5,en.s+1);else{const x=EJ.filter(e=>e.m[g]==1&&!l.some(q=>q.e.id===e.id)).map(e=>ficha(A,e.id)).sort((a,b)=>b.v-a.v)[0];if(x)l.push(linea2(A,S,x,2))}}
+    else if((c.t==='suma'||c.t==='tira'||c.t==='olvido'||c.t==='piernas')){const g=c.g??0;if(en)en.s=Math.min(5,en.s+1);else{const x=EJ.filter(e=>e.m[g]==1&&e.s.includes(si)&&!out.includes(e.id)&&!l.some(q=>q.e.id===e.id)).map(e=>ficha(A,e.id)).sort((a,b)=>b.v-a.v)[0];if(x)l.push(linea2(A,S,x,2))}}
     else if(c.t==='quita'&&en)en.s=Math.max(2,en.s-1);else if(c.t==='reparte'){const q=l.filter(q=>q.e.m[c.g]==1);if(q.length>1)l=l.filter(x=>x!==q[q.length-1]);else if(q[0])q[0].s=Math.max(2,q[0].s-1)}
     else if(c.t==='salta')l=l.filter(q=>!mia(q));else if(['descarga','vuelta','afloja','salto'].includes(c.t)){const k=c.t==='vuelta'?1-c.d.q/100:c.t==='afloja'?.95:.9;l.forEach(q=>{if(q.kg)q.kg=redondea(q.kg*k);if(c.t!=='afloja')q.s=Math.max(1,Math.round(q.s*.67))})}}
-  const cambia=c&&!['nada','sigue','datos','errata','constancia','separa','pausa','aprieta'].includes(c.t);return{base:b,l,min:Math.round(l.reduce((a,q)=>a+q.s*A.ritmo,0)),series:l.reduce((a,q)=>a+q.s,0),ap:cambia&&(c.id?!!en:true)}}
+  return l}
+function prepara(M,c,hist,pain={},rid){const A=M.A,el=rid&&A.rutinas.find(r=>r.id===rid&&r.x.length),b=el?baseR(el):tocaRutina(A,hist);if(!b)return null;let l=lineas(A,b);if(c)l=aplica(M,c,l);
+  return{base:b,l,min:Math.round(l.reduce((a,q)=>a+q.s*A.ritmo,0)),series:l.reduce((a,q)=>a+q.s,0),ap:!!c&&!SINRUT.includes(c.t)&&(c.id?b.x.some(e=>e[0]===c.id):true)}}
+const baseR=r=>({id:r.id,t:r.t,x:r.x.map(e=>[e.id,e.t,e.s.filter(s=>s[0]!=='w').length||3])}),lineas=(A,b)=>b.x.map(([id,t,s])=>linea2(A,{mar:{},pain:{},out:[]},ficha(A,id)||{id,n:t,m:{},z:null,r:10,v:0},Math.min(6,s)));
 const redondea=kg=>LB?Math.round(Math.round(kg*KL/5)*5/KL*1e4)/1e4:kg<10?Math.round(kg):Math.round(kg/2.5)*2.5;
 const linea2=(A,S,e,s)=>({e,s,...dosis(e,A.H.get(e.id),{...S,pain:{}}),pausa:null});

@@ -1,96 +1,20 @@
-/* Servidor de Strata (Cloudflare Workers). No guarda datos de nadie: el acceso a Hevy viaja cifrado en una cookie
-   que la página no puede leer. Solo escribe rutinas que se llaman «Strata». */
-const TOKEN = 'https://hevy.com/api/token', PERMISO = 'https://hevy.com/oauth/authorize', API = 'https://api.hevyapp.com';
-const SESION = '__Host-strata', ESTADO = '__Host-estado', DIAS = 60, TITULO = /^(Strata|Sotto)( · [^\n]{1,60})?$/, marca = t => (TITULO.exec(t || '') || [])[1];
-
-const json = (o, status = 200, extra = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...extra } });
-const fallo = (error, status) => Object.assign(Error(error), { error, status });
-const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const de64 = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+/* Servidor de Strata (Cloudflare Workers). El acceso a Hevy viaja cifrado en una cookie que la página no puede leer.
+   Solo se guarda algo en el servidor si alguien activa el modo automático de Sotto (src/silencioso.js). Solo escribe rutinas que se llaman «Strata». */
+import { Llavero, json, fallo, b64, cierra, abre, pideToken, cliente, revisa, marca, firmante } from './comun.js';
+import { publica } from './avisos.js';
+import { Silencioso } from './silencioso.js';
+export { Llavero, Silencioso };
+const PERMISO = 'https://hevy.com/oauth/authorize', SESION = '__Host-strata', ESTADO = '__Host-estado', DIAS = 60;
 const galleta = (r, n) => { for (const p of (r.headers.get('cookie') || '').split(/;\s*/)) if (p.startsWith(n + '=')) return p.slice(n.length + 1); return null; };
 const pon = (n, v, seg) => `${n}=${v}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${seg}`;
-
-/* La clave que cifra las cookies: la que se ponga en SESSION_KEY o, si no hay, una al azar que se crea en el primer
-   uso y se queda en el almacén privado del propio servidor. Es lo único que se guarda ahí. */
-export class Llavero {
-  constructor(estado) { this.estado = estado; }
-  async fetch() {
-    let k = await this.estado.storage.get('clave');
-    if (!k) { k = b64(crypto.getRandomValues(new Uint8Array(32))); await this.estado.storage.put('clave', k); }
-    return new Response(k);
-  }
-}
-let secreta;
-async function llave(env) {
-  let k = env.SESSION_KEY;
-  if (!k && env.LLAVERO) k = secreta ||= await (await env.LLAVERO.get(env.LLAVERO.idFromName('cookies')).fetch('https://llavero/')).text();
-  if (!k || k.length < 24) throw fallo('configuracion', 500);
-  return crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k)), 'AES-GCM', false, ['encrypt', 'decrypt']);
-}
-async function cierra(env, o) {
-  const iv = crypto.getRandomValues(new Uint8Array(12)), c = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await llave(env), new TextEncoder().encode(JSON.stringify(o)));
-  return b64(iv) + '.' + b64(c);
-}
-async function abre(env, t) {
-  if (!t) return null;
-  const k = await llave(env);
-  try { const [iv, c] = t.split('.'); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: de64(iv) }, k, de64(c)))); } catch { return null; }
-}
+/* el asistente de una persona; con la cuenta de Hevy como nombre, otro móvil suyo se engancha al mismo */
+async function solo(env, id, ruta, cuerpo = {}) { const r = await env.SILENCIOSO.get(env.SILENCIOSO.idFromName(id)).fetch('https://solo/' + ruta, { method: 'POST', body: JSON.stringify(cuerpo) }), j = await r.json(); if (!r.ok) throw fallo(j.error || 'hevy', r.status); return j; }
 
 /* ---- acceso con Hevy (OAuth) ---- */
 const conOAuth = env => !!(env.HEVY_CLIENT_ID && env.HEVY_CLIENT_SECRET);
 // la clave personal solo sirve para probar la app antes de tener OAuth
 const conClave = env => env.PERMITIR_CLAVE === '1' && !conOAuth(env);
 const vuelta = (env, url) => (env.URL_PUBLICA || url.origin).replace(/\/$/, '') + '/api/vuelta';
-async function pideToken(env, campos) {
-  const r = await fetch(env.HEVY_TOKEN || TOKEN, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' }, body: new URLSearchParams({ ...campos, client_id: env.HEVY_CLIENT_ID, client_secret: env.HEVY_CLIENT_SECRET }) });
-  if (!r.ok) {
-    // solo el código de error, nunca lo enviado ni lo recibido
-    let motivo = ''; try { motivo = String((await r.json()).error).slice(0, 40); } catch { /* sin detalle */ }
-    throw Object.assign(fallo(r.status === 429 ? 'espera' : r.status >= 500 ? 'hevy' : 'sesion', r.status === 429 ? 429 : r.status >= 500 ? 502 : 401), { motivo: r.status + ' ' + motivo });
-  }
-  const j = await r.json();
-  if (!j.access_token) throw fallo('hevy', 502);
-  return { m: 'oauth', a: j.access_token, r: j.refresh_token, e: Date.now() + (j.expires_in || 3600) * 1000, u: j.username || null };
-}
-
-/* ---- llamadas a Hevy: renueva el acceso si hace falta y avisa si la sesión ha cambiado ---- */
-function cliente(env, s) {
-  const c = { s, cambia: false, margen: 60000 };
-  const renueva = async () => { const u = c.s.u; c.s = await pideToken(env, { grant_type: 'refresh_token', refresh_token: c.s.r }); c.s.u ||= u; c.cambia = true; };
-  c.pide = async (ruta, metodo = 'GET', cuerpo) => {
-    if (c.s.m === 'oauth' && c.s.e - Date.now() < c.margen) await renueva();
-    for (let n = 0; ; n++) {
-      const r = await fetch((env.HEVY_API || API) + ruta, { method: metodo, headers: { accept: 'application/json', ...(c.s.m === 'oauth' ? { authorization: 'Bearer ' + c.s.a } : { 'api-key': c.s.k }), ...(cuerpo ? { 'content-type': 'application/json' } : {}) }, body: cuerpo ? JSON.stringify(cuerpo) : undefined });
-      if (r.ok) { const t = await r.text(); try { return t ? JSON.parse(t) : {}; } catch { return {}; } }
-      const t = (await r.text()).slice(0, 500);
-      if (r.status === 401 && c.s.m === 'oauth' && !n) { await renueva(); continue; }
-      if (r.status === 401) throw fallo('sesion', 401);
-      if (r.status === 403) throw fallo(metodo === 'POST' && /limit/i.test(t) ? 'limite' : c.s.m === 'clave' ? 'sesion' : 'permiso', 403);
-      if (r.status === 404 && metodo === 'GET' && /page/i.test(t + ruta)) return { page_count: 0 };
-      if (r.status === 429) throw fallo('espera', 429);
-      console.error('Hevy', metodo, ruta.split('?')[0], r.status);
-      throw fallo('hevy', 502);
-    }
-  };
-  return c;
-}
-
-/* ---- solo deja pasar una rutina Strata bien formada ---- */
-const num = (v, max) => v == null ? null : Number.isFinite(v) && v >= 0 && v <= max ? v : NaN, ent = (v, max) => v == null ? null : Number.isInteger(v) && v >= 0 && v <= max ? v : NaN;
-function revisa(b, nueva) {
-  const r = b && b.routine, mal = () => { throw fallo('datos', 400); };
-  if (!r || typeof r.title !== 'string' || !marca(r.title) || !Array.isArray(r.exercises) || !r.exercises.length || r.exercises.length > 40) mal();
-  const o = { title: r.title, notes: String(r.notes || '').slice(0, 1000), exercises: r.exercises.map(e => {
-    if (!/^[\w-]{4,64}$/.test(e.exercise_template_id || '') || !Array.isArray(e.sets) || !e.sets.length || e.sets.length > 12) mal();
-    return { exercise_template_id: e.exercise_template_id, superset_id: null, rest_seconds: ent(e.rest_seconds, 900), notes: String(e.notes || '').slice(0, 500), sets: e.sets.map(s => {
-      const q = { type: 'normal', weight_kg: num(s.weight_kg, 1000), reps: ent(s.reps, 500), duration_seconds: ent(s.duration_seconds, 7200), distance_meters: null };
-      if (Object.values(q).some(Number.isNaN)) mal(); return q; }) };
-  }) };
-  if (nueva) o.folder_id = null;
-  return { routine: o };
-}
-
 /* La vuelta ha caído en un navegador que no empezó la conexión: se pasa a la app, que comprueba el estado con su propia cookie.
    El código no sirve sin ese estado ni sin el secreto del servidor. */
 function aLaApp(url) {
@@ -100,10 +24,30 @@ function aLaApp(url) {
     { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'" } });
 }
 
+/* ---- modo automático: se activa a propósito y al quitarlo se borra todo ---- */
+async function auto(req, env, s, m, que) {
+  const cookie = async o => ({ 'set-cookie': pon(SESION, await cierra(env, o), DIAS * 86400) });
+  try {
+    if (!env.SILENCIOSO) return json({ activo: false, puede: false });
+    if (m === 'GET' && !que) { const clave = publica(await firmante(env)); return json(s.m === 'auto' ? { ...await solo(env, s.id, 'estado', { k: s.k }), clave } : { activo: false, puede: s.m === 'oauth', clave }); }
+    if (m !== 'POST') return json({ error: 'ruta' }, 404);
+    const t = await req.text(); if (t.length > 150000) return json({ error: 'datos' }, 413); let b = {}; try { b = JSON.parse(t || '{}') || {}; } catch { /* vacío */ }
+    if (que === 'activa') {
+      if (s.m === 'auto') return json(await solo(env, s.id, 'estado', { k: s.k })); if (s.m !== 'oauth') return json({ error: 'permiso' }, 403);
+      const id = s.u ? 'u:' + s.u : 'x:' + b64(crypto.getRandomValues(new Uint8Array(18))), r = await solo(env, id, 'crea', { t: s, S: b.S, tz: b.tz });
+      if (r.error) return json({ error: r.error }, 502, r.t ? await cookie(r.t) : {}); return json(r.estado, 200, await cookie({ m: 'auto', id, k: r.k, u: s.u }));
+    }
+    if (s.m !== 'auto') return json({ error: 'sinauto' }, 409);
+    if (que === 'para') { const r = await solo(env, s.id, 'borra', { k: s.k, devuelve: 1 }); return json({ activo: false, puede: true }, 200, r.t ? await cookie(r.t) : { 'set-cookie': pon(SESION, '', 0) }); }
+    if (['ajustes', 'ahora', 'deshaz', 'suscribe', 'calla', 'prueba'].includes(que)) return json(await solo(env, s.id, que, { S: b.S, tz: b.tz, id: b.id, sub: b.sub, endpoint: b.endpoint, reactiva: b.reactiva, k: s.k }));
+    return json({ error: 'ruta' }, 404);
+  } catch (e) { if (!e.error) console.error(e.message); return json({ error: e.error || 'hevy' }, e.status || 500, e.error === 'sesion' ? { 'set-cookie': pon(SESION, '', 0) } : {}); }
+}
+
 async function api(req, env, url) {
   const ruta = url.pathname.slice(5), m = req.method, pagina = Math.min(500, Math.max(1, parseInt(url.searchParams.get('pagina')) || 1));
   const dentro = await abre(env, galleta(req, SESION));
-  if (m === 'GET' && ruta === 'estado') return json({ dentro: !!dentro, usuario: dentro?.u || null, oauth: conOAuth(env), clave: conClave(env) });
+  if (m === 'GET' && ruta === 'estado') return json({ dentro: !!dentro, usuario: dentro?.u || null, oauth: conOAuth(env), clave: conClave(env), auto: dentro?.m === 'auto' });
   if (m === 'GET' && ruta === 'entrar') {
     if (!conOAuth(env)) return Response.redirect(url.origin + '/?error=estado', 302);
     // la app de Android marca su entrada: así, si Hevy vuelve por el navegador, sabemos devolverla a la app
@@ -116,10 +60,15 @@ async function api(req, env, url) {
     if (!st && /^app\.[\w-]{20,}$/.test(url.searchParams.get('state') || '')) return aLaApp(url);
     if (url.searchParams.get('error')) return ir('error=cancelado');
     if (!st || !code || st !== url.searchParams.get('state')) return ir('error=estado');
-    try { return ir('conectado', pon(SESION, await cierra(env, await pideToken(env, { grant_type: 'authorization_code', code })), DIAS * 86400)); } catch (e) { console.error('Hevy no da el acceso', e.status, e.motivo || e.message); return ir('error=' + (e.error === 'espera' ? 'espera' : 'acceso')); }
+    try {
+      let t = await pideToken(env, { grant_type: 'authorization_code', code });
+      // si esta cuenta ya tenía el modo automático, este móvil se suma a él
+      if (t.u && env.SILENCIOSO) { const id = 'u:' + t.u, q = await solo(env, id, 'reengancha', { t }); if (q.k) t = { m: 'auto', id, k: q.k, u: t.u }; }
+      return ir('conectado', pon(SESION, await cierra(env, t), DIAS * 86400)); } catch (e) { console.error('Hevy no da el acceso', e.status, e.motivo || e.message); return ir('error=' + (e.error === 'espera' ? 'espera' : 'acceso')); }
   }
   // lo que cambia algo solo se acepta desde nuestra propia página
   if (m !== 'GET' && (req.headers.get('x-strata') !== '1' || (req.headers.get('origin') && req.headers.get('origin') !== url.origin))) return json({ error: 'origen' }, 403);
+  if (m === 'POST' && ruta === 'salir' && dentro?.m === 'auto') try { await solo(env, dentro.id, 'borra', { k: dentro.k }); } catch (e) { if (e.error !== 'sesion') throw e; }
   if (m === 'POST' && ruta === 'salir') return json({ ok: true }, 200, { 'set-cookie': pon(SESION, '', 0) });
   if (m === 'POST' && ruta === 'clave') {
     if (!conClave(env)) return json({ error: 'sinclave' }, 403);
@@ -130,9 +79,10 @@ async function api(req, env, url) {
     return json({ ok: true }, 200, { 'set-cookie': pon(SESION, await cierra(env, s), DIAS * 86400) });
   }
   if (!dentro) return json({ error: 'sesion' }, 401);
-  const h = cliente(env, dentro);
+  if (ruta === 'auto' || ruta.startsWith('auto/')) return auto(req, env, dentro, m, ruta.slice(5));
+  const h = dentro.m === 'auto' ? cliente(env, { m: 'oauth', a: '', e: 0, u: dentro.u }, s => solo(env, dentro.id, 'acceso', { k: dentro.k, viejo: s.a })) : cliente(env, dentro);
   // la primera página renueva con tiempo de sobra: las siguientes llegan a la vez y el permiso de renovación es de un solo uso
-  if (pagina === 1) h.margen = 300000;
+  if (pagina === 1 && dentro.m !== 'auto') h.margen = 300000;
   // si el acceso se ha renovado hay que devolverlo siempre, aunque lo demás falle: el anterior ya no sirve
   const sale = async (o, st) => json(o, st, h.cambia ? { 'set-cookie': pon(SESION, await cierra(env, h.s), DIAS * 86400) } : {});
   try {
